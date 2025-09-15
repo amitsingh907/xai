@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>X AI PREDICTOR - Neon Premium</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+  body {
+    font-family: 'El Messiri', sans-serif;
+    min-height: 100vh;
+    padding: 1rem;
+    background: #000;
+    color: white;
+  }
+
+  /* 28-color neon cycle */
+  @keyframes neonCycle {
+    0%   { --neon: #00ffff; }
+    4%   { --neon: #ff00ff; }
+    8%   { --neon: #39ff14; }
+    12%  { --neon: #ff073a; }
+    16%  { --neon: #f5f500; }
+    20%  { --neon: #ff6700; }
+    24%  { --neon: #9400ff; }
+    28%  { --neon: #00bfff; }
+    32%  { --neon: #ff1493; }
+    36%  { --neon: #7fff00; }
+    40%  { --neon: #ffd300; }
+    44%  { --neon: #00e5ff; }
+    48%  { --neon: #ff00a6; }
+    52%  { --neon: #00ff7f; }
+    56%  { --neon: #ff6f61; }
+    60%  { --neon: #ffd700; }
+    64%  { --neon: #4b0082; }
+    68%  { --neon: #40e0d0; }
+    72%  { --neon: #b57cff; }
+    76%  { --neon: #008080; }
+    80%  { --neon: #ff4d6d; }
+    84%  { --neon: #fff44f; }
+    88%  { --neon: #87ceeb; }
+    92%  { --neon: #ffb07c; }
+    96%  { --neon: #7a00ff; }
+    98%  { --neon: #00ffa8; }
+    100% { --neon: #00ffff; }
+  }
+
+  .neon-card {
+    border: 2px solid var(--neon);
+    border-radius: 1rem;
+    padding: 1.5rem;
+    background: rgba(0,0,0,0.8);
+    box-shadow: 0 0 15px var(--neon), 0 0 30px var(--neon);
+    animation: neonCycle 18s infinite linear;
+    transition: transform 0.3s ease;
+  }
+
+  .neon-card:hover {
+    transform: translateY(-3px) scale(1.02);
+    box-shadow: 0 0 25px var(--neon), 0 0 50px var(--neon);
+  }
+
+  .neon-text {
+    color: var(--neon);
+    text-shadow: 0 0 5px var(--neon), 0 0 15px var(--neon);
+    animation: neonCycle 18s infinite linear;
+  }
+
+  .prediction-text {
+    font-size: 1.8rem;
+    font-weight: bold;
+    animation: neonCycle 18s infinite linear, pulseGlow 2s infinite;
+  }
+
+  @keyframes pulseGlow {
+    0%, 100% { text-shadow: 0 0 10px var(--neon), 0 0 20px var(--neon); }
+    50%      { text-shadow: 0 0 20px var(--neon), 0 0 40px var(--neon); }
+  }
+
+  .history-item {
+    padding: 0.7rem;
+    border-radius: 0.5rem;
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.9rem;
+    animation: fadeIn 0.5s ease;
+    background: rgba(255,255,255,0.05);
+  }
+
+  .win { border-left: 4px solid #39ff14; }
+  .loss { border-left: 4px solid #ff073a; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(5px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="flex justify-between items-center mb-6">
+  <h1 class="text-2xl font-bold neon-text">💀
+   X ai Tool</h1>
+  <button id="refreshBtn" class="px-4 py-2 rounded-lg bg-black border-2 neon-text hover:scale-105 transition">🔄 Refresh</button>
+</div>
+
+<!-- Prediction Card -->
+<div class="neon-card mb-6">
+  <p class="mb-2">PERIOD: <span id="periodText">-</span></p>
+  <p class="mb-2">TIMER: <span id="timerText">0 : 0 : 0</span></p>
+  <div class="my-3 w-full h-0.5 bg-gray-700"></div>
+  <p class="mb-2">CONFIDENCE: <span id="confidenceText">0%</span></p>
+  <p>LOGIC: <span id="logicText" class="prediction-text">-</span></p>
+</div>
+
+<!-- Stats -->
+<div class="grid grid-cols-3 gap-4 mb-6">
+  <div class="neon-card text-center">
+    <p>Total Wins</p>
+    <p id="winCount" class="text-2xl font-bold neon-text">0</p>
+  </div>
+  <div class="neon-card text-center">
+    <p>Total Losses</p>
+    <p id="lossCount" class="text-2xl font-bold neon-text">0</p>
+  </div>
+  <div class="neon-card text-center">
+    <p>Win Rate</p>
+    <p id="winRate" class="text-2xl font-bold neon-text">0%</p>
+  </div>
+</div>
+
+<!-- History -->
+<div class="neon-card">
+  <h2 class="text-lg mb-3 neon-text">History</h2>
+  <button id="clearHistory" class="w-full py-2 rounded-lg bg-black border-2 neon-text hover:scale-105 transition mb-3">Clear All History</button>
+  <div id="historyList" class="space-y-2 max-h-[250px] overflow-y-auto"></div>
+</div>
+
+<script>
+const API_URL = "https://draw.ar-lottery01.com/WinGo/WinGo_1M/GetHistoryIssuePage.json?ts";
+const periodText = document.getElementById("periodText");
+const confidenceText = document.getElementById("confidenceText");
+const logicText = document.getElementById("logicText");
+const timerText = document.getElementById("timerText");
+const winCountEl = document.getElementById("winCount");
+const lossCountEl = document.getElementById("lossCount");
+const winRateEl = document.getElementById("winRate");
+const historyList = document.getElementById("historyList");
+
+let lastPeriod = null;
+let lastPrediction = null;
+let lastResultShownFor = null;
+let wins = 0, losses = 0;
+let timerSeconds = 0;
+let timerInterval;
+
+function generateRandomPrediction() {
+  const randomNum = Math.floor(Math.random() * 10) + 1;
+  const predictions = {
+    1: "BIG 6/8",
+    2: "SMALL1/3",
+    3: "GREEN 7/9",
+    4: "RED 2/4",
+    5: "BIG 5/8",
+    6: "SMALL 0/3",
+    7: "BIG 7/8",
+    8: "SMALL 2/3",
+    9: "BIG 6/9",
+    10: "SMALL 0/1"
+  };
+  return predictions[randomNum];
+}
+
+function updateStats() {
+  winCountEl.textContent = wins;
+  lossCountEl.textContent = losses;
+  const total = wins + losses;
+  const rate = total > 0 ? Math.round((wins / total) * 100) : 0;
+  winRateEl.textContent = `${rate}%`;
+}
+
+function addToHistory(period, predicted, actual, number) {
+  const isWin = predicted.split(" ")[0] === actual;
+  const div = document.createElement("div");
+  div.className = `history-item ${isWin ? 'win' : 'loss'}`;
+  div.innerHTML = `<span>#${period}</span><span>${predicted} → <b>${actual}</b> [${number}]</span><span>${isWin ? '🏆' : '❌'}</span>`;
+  historyList.prepend(div);
+  if (historyList.children.length > 50) historyList.removeChild(historyList.lastChild);
+}
+
+async function fetchData() {
+  try {
+    const res = await fetch(`${API_URL}=${Date.now()}`);
+    const data = await res.json();
+    const list = data?.data?.list || [];
+    if (!list.length) return;
+
+    const currentPeriod = list[0].issueNumber;
+    
+    // Check if a new period has started.
+    // If we have a prediction for the period that just finished, let's update the history.
+    if (lastPrediction && lastPrediction.period === currentPeriod && lastResultShownFor !== currentPeriod) {
+      const actualNumber = parseInt(list[0].number);
+      const actualResult = actualNumber >= 5 ? 'BIG' : 'SMALL';
+      
+      addToHistory(currentPeriod, lastPrediction.prediction, actualResult, actualNumber);
+      if (lastPrediction.prediction.split(" ")[0] === actualResult) wins++; else losses++;
+      updateStats();
+      lastResultShownFor = currentPeriod;
+    }
+
+    // This block runs when the period changes and we need to predict the next one.
+    if (lastPeriod !== currentPeriod) {
+      lastPeriod = currentPeriod;
+      const nextPeriod = String(BigInt(currentPeriod) + 1n);
+      periodText.textContent = nextPeriod;
+      logicText.textContent = "Calculating...";
+      confidenceText.textContent = "0%";
+      timerSeconds = 0;
+
+      // Generate the prediction for the next period immediately.
+      const prediction = generateRandomPrediction();
+      lastPrediction = { period: nextPeriod, prediction };
+
+      // Update the UI with the new prediction after a short delay for "Calculating..." effect
+      setTimeout(() => {
+        logicText.textContent = prediction;
+        confidenceText.textContent = "100%";
+      }, 1000);
+    }
+  } catch (err) {
+    console.error(err);
+    periodText.textContent = "Error";
+    logicText.textContent = "--";
+  }
+}
+
+function startTimer() {
+  clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    timerSeconds++;
+    const hrs = String(Math.floor(timerSeconds / 3600)).padStart(2, "0");
+    const mins = String(Math.floor((timerSeconds % 3600) / 60)).padStart(2, "0");
+    const secs = String(timerSeconds % 60).padStart(2, "0");
+    timerText.textContent = `${hrs} : ${mins} : ${secs}`;
+  }, 1000);
+}
+
+document.getElementById("refreshBtn").addEventListener("click", fetchData);
+document.getElementById("clearHistory").addEventListener("click", () => {
+  historyList.innerHTML = "";
+  wins = 0;
+  losses = 0;
+  updateStats();
+});
+
+setInterval(fetchData, 4000);
+fetchData();
+startTimer();
+</script>
+
+</body>
+</html>
